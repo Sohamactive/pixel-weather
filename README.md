@@ -1,6 +1,8 @@
 # Pixel Weather (Android)
 
-Native Android app and resizable home-screen widget faithfully porting the 4-ink ordered-dither Pixel Weather component from [chatcn.dev](https://chatcn.dev/docs/components/pixel-weather).
+Native Android app and resizable home-screen widget faithfully porting the 4-ink ordered-dither Pixel Weather component from [chatcn.dev]
+Built with AI-assisted coding by porting the Pixel Weather engine from chatcn.dev to native Android (Kotlin)
+(https://chatcn.dev/docs/components/pixel-weather).
 
 ![Pixel Weather 6-scene preview](preview-sheet.png)
 ![Pixel Weather v1.2 widget sizes preview](widget-v1.2-preview.png)
