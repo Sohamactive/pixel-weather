@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="36"
+    android:viewportHeight="36">
+    <!-- Pixel Sun -->
+    <path android:fillColor="#FFF6DA" android:pathData="M21,9h5v1h1v5h-1v1h-5v-1h-1v-5h1z" />
+    <!-- Pixel Cloud -->
+    <path android:fillColor="#FFF6DA" android:pathData="M9,13h5v1h2v2h-8v-2h1z" />
+    <!-- Far Mountain Silhouette -->
+    <path android:fillColor="#10394C" android:pathData="M6,23h24v-2h-2v-2h-2v-2h-2v2h-2v2h-2v-3h-2v-3h-2v-2h-2v2h-2v3h-2v3h-2z" />
+    <!-- Snow Cap on Peak -->
+    <path android:fillColor="#FFF6DA" android:pathData="M14,13h2v2h2v2h-2v-1h-2v1h-2v-2h2z" />
+    <!-- Cottage & Lit Window -->
+    <path android:fillColor="#0A1526" android:pathData="M22,20h6v3h-6z" />
+    <path android:fillColor="#FFF6DA" android:pathData="M24,21h2v1h-2z" />
+    <!-- Lake Water -->
+    <path android:fillColor="#1576A8" android:pathData="M6,23h24v5h-24z" />
+    <!-- Sun Glitter on Lake -->
+    <path android:fillColor="#FFF6DA" android:pathData="M22,24h3v1h-3z M21,26h5v1h-5z" />
+    <!-- Foreground Bank -->
+    <path android:fillColor="#0A1526" android:pathData="M6,27h24v3h-24z" />
+</vector>
