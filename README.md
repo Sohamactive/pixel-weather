@@ -1,24 +1,24 @@
-# Pixel Weather (Android)
+# Pixel Weather (Android Native App + Live Animated Home-Screen Widget)
 
-Native Android app and resizable home-screen widget faithfully porting the 4-ink ordered-dither Pixel Weather component from [chatcn.dev]
-Built with AI-assisted coding by porting the Pixel Weather engine from chatcn.dev to native Android (Kotlin)
-(https://chatcn.dev/docs/components/pixel-weather).
+A native Kotlin Android app & resizable live animated home-screen widget faithfully porting the 4-ink ordered-dither engine from [chatcn.dev/docs/components/pixel-weather](https://chatcn.dev/docs/components/pixel-weather), powered by live [Open-Meteo](https://open-meteo.com/) forecasts (no API key required).
 
 ![Pixel Weather 6-scene preview](preview-sheet.png)
-![Pixel Weather v1.2 widget sizes preview](widget-v1.2-preview.png)
 
-## Features
-- **4-ink ordered-dither engine:** Ported from `chatcn.dev` (`CW = 276`, `CH = 284`) with OKLab palette interpolation across 13 clear-day time stops and 5 weather overrides (overcast, wet, drying, snowy, foggy).
-- **Live Open-Meteo forecasts:** Hourly & 7-day weather + worldwide city search via Open-Meteo Geocoding with no API key required, plus optional GPS with reverse-geocoded city names.
-- **Minimal, resizable home-screen widgets:** Clean pixel landscape + temperature + city/condition + 24-hour bar strip across 2×2, 4×2, 4×3, and 5×2 sizes, with per-widget customization and tap-to-refresh.
-- **Tap for full Weather Stats:** Tapping any widget opens the interactive 24-hour sky scrubber, live-updating 2×3 stats grid (Feels Like, High/Low, Humidity, Wind, Rain Chance, Sunrise/Sunset/UV), hourly strip, and 7-day forecast.
+## Features (v1.4)
+- **Full-bleed floating overlays:** City/condition and temperature stay on by default; feels-like, hi/lo, wind, humidity, rain chance, AQI, and local time can be toggled as compact ink-outlined stats over the landscape. No separate bottom bars.
+- **Live animated widget:** 12-frame `ViewFlipper` loop at `flipInterval="100"` (~10 FPS) using `RGB_565` bitmaps, XML rounded-corner clipping, and a static fallback if a launcher rejects the Binder payload.
+- **Smooth in-app motion:** `PixelWeatherView` renders off the UI thread at Choreographer-paced 30–60 FPS with cached sky/mountain/cottage layers when the hour is unchanged.
+- **Automatic Sync:** Updates widgets immediately on any in-app change plus automatic 15-minute WorkManager weather sync and a separate offline-safe sky/hour tick.
+- **Authentic pixel-art UI:** Silkscreen type, custom checkbox/switch/seekbar/radio drawables, and a double-bordered city-search dialog — no Material pills or default dialog chrome.
+- **Air Quality:** US/EU AQI and PM2.5 from the free Open-Meteo Air Quality API, with graceful fallback so weather still loads if AQI fails.
+- **Optional 4-Ink Palette Themes:** Dynamic Sky (default), Game Boy DMG, Amber CRT, and E-Ink Mono — selectable in the app and per widget, rendered through the existing 4-ink engine.
 
 ## Build
-Open in Android Studio (AGP 8.7+, JDK 17, Android SDK 35) or run:
 ```bash
-gradle assembleDebug
-gradle testDebugUnitTest
+./gradlew assembleDebug testDebugUnitTest
 ```
 
+GitHub Actions runs the same unit tests and debug assemble on every push and pull request, uploads the debug APK, and publishes a GitHub Release when a `v*` tag is pushed.
+
 ## Credits
-Original Pixel Weather web component and 4-ink dither engine by Aaditya Chowdhury ([chatcn.dev/docs/components/pixel-weather](https://chatcn.dev/docs/components/pixel-weather)). Weather data by [Open-Meteo](https://open-meteo.com/).
+Original Pixel Weather web component and 4-ink dither engine by Aaditya Chowdhury ([chatcn.dev/docs/components/pixel-weather](https://chatcn.dev/docs/components/pixel-weather)). Weather and air-quality data by [Open-Meteo](https://open-meteo.com/). Air-quality forecasts include CAMS ENSEMBLE data.

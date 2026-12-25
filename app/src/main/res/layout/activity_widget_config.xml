@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_dark"
@@ -14,43 +15,43 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="monospace"
+            android:fontFamily="@font/silkscreen"
+            android:letterSpacing="0.12"
             android:text="CONFIGURE WIDGET"
             android:textColor="@color/accent_gold"
             android:textSize="14sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.12" />
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tv_config_subtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
+            android:fontFamily="@font/silkscreen"
             android:text="Customize this widget independently — place multiple widgets for different cities."
             android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
+            android:textSize="11sp" />
 
-        <!-- Live Preview -->
         <ImageView
             android:id="@+id/iv_config_preview"
             android:layout_width="match_parent"
             android:layout_height="170dp"
             android:layout_marginVertical="12dp"
-            android:scaleType="fitCenter"
-            android:contentDescription="Widget configuration preview" />
+            android:contentDescription="Widget configuration preview"
+            android:scaleType="fitCenter" />
 
-        <!-- Location Section -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
             android:background="@drawable/bg_card_dark"
             android:orientation="vertical"
-            android:padding="14dp"
-            android:layout_marginBottom="12dp">
+            android:padding="14dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:fontFamily="@font/silkscreen"
                 android:text="Location"
                 android:textColor="@color/text_primary"
                 android:textSize="13sp"
@@ -60,7 +61,9 @@
                 android:id="@+id/spinner_location"
                 android:layout_width="match_parent"
                 android:layout_height="44dp"
-                android:layout_marginTop="6dp" />
+                android:layout_marginTop="6dp"
+                android:background="@drawable/pixel_spinner"
+                android:popupBackground="@drawable/bg_pixel_dialog" />
 
             <TextView
                 android:id="@+id/btn_config_add_city"
@@ -68,6 +71,7 @@
                 android:layout_height="34dp"
                 android:layout_marginTop="6dp"
                 android:background="@drawable/bg_chip"
+                android:fontFamily="@font/silkscreen"
                 android:gravity="center"
                 android:paddingHorizontal="14dp"
                 android:text="+ Search &amp; Add Another City"
@@ -76,18 +80,18 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Units, Clock & Refresh -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
             android:background="@drawable/bg_card_dark"
             android:orientation="vertical"
-            android:padding="14dp"
-            android:layout_marginBottom="12dp">
+            android:padding="14dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:fontFamily="@font/silkscreen"
                 android:text="Display &amp; Format"
                 android:textColor="@color/text_primary"
                 android:textSize="13sp"
@@ -104,9 +108,10 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:fontFamily="@font/silkscreen"
                     android:text="Temperature Unit"
                     android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:textSize="12sp" />
 
                 <RadioGroup
                     android:id="@+id/rg_unit"
@@ -116,17 +121,21 @@
 
                     <RadioButton
                         android:id="@+id/rb_c"
+                        style="@style/PixelRadio"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:checked="true"
+                        android:fontFamily="@font/silkscreen"
                         android:text="°C"
                         android:textColor="@color/text_primary" />
 
                     <RadioButton
                         android:id="@+id/rb_f"
+                        style="@style/PixelRadio"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
+                        android:fontFamily="@font/silkscreen"
                         android:text="°F"
                         android:textColor="@color/text_primary" />
                 </RadioGroup>
@@ -143,9 +152,10 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:fontFamily="@font/silkscreen"
                     android:text="Clock Format"
                     android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:textSize="12sp" />
 
                 <RadioGroup
                     android:id="@+id/rg_clock"
@@ -155,17 +165,21 @@
 
                     <RadioButton
                         android:id="@+id/rb_12h"
+                        style="@style/PixelRadio"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:checked="true"
+                        android:fontFamily="@font/silkscreen"
                         android:text="12h"
                         android:textColor="@color/text_primary" />
 
                     <RadioButton
                         android:id="@+id/rb_24h"
+                        style="@style/PixelRadio"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
+                        android:fontFamily="@font/silkscreen"
                         android:text="24h"
                         android:textColor="@color/text_primary" />
                 </RadioGroup>
@@ -175,9 +189,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
+                android:fontFamily="@font/silkscreen"
                 android:text="Corner Roundness"
                 android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
+                android:textSize="12sp" />
 
             <RadioGroup
                 android:id="@+id/rg_corners"
@@ -187,26 +202,32 @@
 
                 <RadioButton
                     android:id="@+id/rb_sharp"
+                    style="@style/PixelRadio"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:fontFamily="@font/silkscreen"
                     android:text="Sharp"
                     android:textColor="@color/text_primary" />
 
                 <RadioButton
                     android:id="@+id/rb_medium"
+                    style="@style/PixelRadio"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:checked="true"
+                    android:fontFamily="@font/silkscreen"
                     android:text="Medium"
                     android:textColor="@color/text_primary" />
 
                 <RadioButton
                     android:id="@+id/rb_rounded"
+                    style="@style/PixelRadio"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:fontFamily="@font/silkscreen"
                     android:text="Rounded"
                     android:textColor="@color/text_primary" />
             </RadioGroup>
@@ -215,9 +236,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
+                android:fontFamily="@font/silkscreen"
                 android:text="Pixel Scale"
                 android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
+                android:textSize="12sp" />
 
             <RadioGroup
                 android:id="@+id/rg_pixel_scale"
@@ -227,19 +249,23 @@
 
                 <RadioButton
                     android:id="@+id/rb_crisp"
+                    style="@style/PixelRadio"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:checked="true"
-                    android:text="Crisp (Hi-Res)"
+                    android:fontFamily="@font/silkscreen"
+                    android:text="Crisp"
                     android:textColor="@color/text_primary" />
 
                 <RadioButton
                     android:id="@+id/rb_chunky"
+                    style="@style/PixelRadio"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Chunky (Retro)"
+                    android:fontFamily="@font/silkscreen"
+                    android:text="Chunky"
                     android:textColor="@color/text_primary" />
             </RadioGroup>
 
@@ -247,68 +273,175 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
+                android:fontFamily="@font/silkscreen"
                 android:text="Auto-Refresh Interval"
                 android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
+                android:textSize="12sp" />
 
             <Spinner
                 android:id="@+id/spinner_refresh"
                 android:layout_width="match_parent"
                 android:layout_height="44dp"
-                android:layout_marginTop="4dp" />
-        </LinearLayout>
-
-        <!-- Toggle Details -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card_dark"
-            android:orientation="vertical"
-            android:padding="14dp"
-            android:layout_marginBottom="16dp">
+                android:layout_marginTop="4dp"
+                android:background="@drawable/pixel_spinner"
+                android:popupBackground="@drawable/bg_pixel_dialog" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Scene &amp; Details"
+                android:layout_marginTop="10dp"
+                android:fontFamily="@font/silkscreen"
+                android:text="4-Ink Palette Theme"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <Spinner
+                android:id="@+id/spinner_palette"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/pixel_spinner"
+                android:popupBackground="@drawable/bg_pixel_dialog" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/bg_card_dark"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/silkscreen"
+                android:text="Scene &amp; Floating Overlays"
                 android:textColor="@color/text_primary"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <Switch
-                android:id="@+id/sw_ground"
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/sw_animated_widget"
+                style="@style/PixelSwitch"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:checked="true"
-                android:text="Pixel Ground &amp; Dithered Shadow Frame"
-                android:textColor="@color/text_primary" />
+                android:fontFamily="@font/silkscreen"
+                android:text="Live Animated Widget"
+                android:textColor="@color/text_primary"
+                android:thumb="@drawable/pixel_switch_thumb"
+                app:thumbTint="@null"
+                app:trackTint="@null"
+                android:track="@drawable/pixel_switch_track" />
 
-            <Switch
-                android:id="@+id/sw_hourly_strip"
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/sw_ground"
+                style="@style/PixelSwitch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:checked="true"
+                android:fontFamily="@font/silkscreen"
+                android:text="Pixel Ground &amp; Shadow Frame"
+                android:textColor="@color/text_primary"
+                android:thumb="@drawable/pixel_switch_thumb"
+                app:thumbTint="@null"
+                app:trackTint="@null"
+                android:track="@drawable/pixel_switch_track" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:fontFamily="@font/silkscreen"
+                android:text="Stats float over the full-bleed landscape."
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
+
+            <CheckBox
+                android:id="@+id/cb_show_city"
+                style="@style/PixelCheckBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:checked="false"
-                android:text="Show Hourly Forecast Strip (when tall enough)"
+                android:checked="true"
+                android:fontFamily="@font/silkscreen"
+                android:text="City &amp; condition"
                 android:textColor="@color/text_primary" />
 
-            <Switch
-                android:id="@+id/sw_hilo_wind"
+            <CheckBox
+                android:id="@+id/cb_show_temp"
+                style="@style/PixelCheckBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:checked="false"
-                android:text="Show High / Low &amp; Wind"
+                android:checked="true"
+                android:fontFamily="@font/silkscreen"
+                android:text="Temperature"
                 android:textColor="@color/text_primary" />
 
-            <Switch
-                android:id="@+id/sw_time_badge"
+            <CheckBox
+                android:id="@+id/cb_show_feels"
+                style="@style/PixelCheckBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:checked="false"
-                android:text="Show Local Time &amp; Updated Badge"
+                android:fontFamily="@font/silkscreen"
+                android:text="Feels like"
+                android:textColor="@color/text_primary" />
+
+            <CheckBox
+                android:id="@+id/cb_show_hilo"
+                style="@style/PixelCheckBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/silkscreen"
+                android:text="High / Low"
+                android:textColor="@color/text_primary" />
+
+            <CheckBox
+                android:id="@+id/cb_show_wind"
+                style="@style/PixelCheckBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/silkscreen"
+                android:text="Wind"
+                android:textColor="@color/text_primary" />
+
+            <CheckBox
+                android:id="@+id/cb_show_humidity"
+                style="@style/PixelCheckBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/silkscreen"
+                android:text="Humidity"
+                android:textColor="@color/text_primary" />
+
+            <CheckBox
+                android:id="@+id/cb_show_rain"
+                style="@style/PixelCheckBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/silkscreen"
+                android:text="Rain chance"
+                android:textColor="@color/text_primary" />
+
+            <CheckBox
+                android:id="@+id/cb_show_aqi"
+                style="@style/PixelCheckBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/silkscreen"
+                android:text="Air quality"
+                android:textColor="@color/text_primary" />
+
+            <CheckBox
+                android:id="@+id/cb_show_time"
+                style="@style/PixelCheckBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/silkscreen"
+                android:text="Local time"
                 android:textColor="@color/text_primary" />
         </LinearLayout>
 
@@ -318,10 +451,11 @@
             android:layout_height="48dp"
             android:layout_marginBottom="20dp"
             android:background="@drawable/bg_button_accent"
+            android:fontFamily="@font/silkscreen"
             android:gravity="center"
             android:text="@string/save_widget"
             android:textColor="@color/accent_ink"
-            android:textSize="15sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>
 </ScrollView>

@@ -102,6 +102,9 @@ object PixelWeatherEngine {
 
     fun screen(x: Int, y: Int): Double = BAYER[((y and 7) shl 3) or (x and 7)].toDouble()
 
+    /** Fast 8x8 Bayer lookup used by the 30–60 FPS colorize path. */
+    fun screenFast(x: Int, y: Int): Float = BAYER[((y and 7) shl 3) or (x and 7)]
+
     private class Mulberry32(seed: Int) {
         private var a: Int = seed
         fun next(): Double {
@@ -830,9 +833,10 @@ object PixelWeatherEngine {
             val lv = day.levels(h)
             val sto = lv.storm; val rain = lv.rain; val snow = lv.snow; val wind = lv.wind; val fog = lv.fog
 
-            fun snap(b: Body) = Body((b.x * K).roundToInt().toDouble() / K, (b.y * K).roundToInt().toDouble() / K, b.up)
-            val sun = snap(sunAt(H))
-            val moon = snap(moonAt(H))
+            val sunRaw = sunAt(H)
+            val moonRaw = moonAt(H)
+            val sun = Body((sunRaw.x * K).roundToInt().toDouble() / K, (sunRaw.y * K).roundToInt().toDouble() / K, sunRaw.up)
+            val moon = Body((moonRaw.x * K).roundToInt().toDouble() / K, (moonRaw.y * K).roundToInt().toDouble() / K, moonRaw.up)
             val night = nightAt(H)
             val mist = max(fog, 0.15 * (if (H > 8.4) smooth(8.4, 24.0, H) else 1.0 - smooth(4.6, 6.4, H)))
             val murk = fog * smooth(8.4, 9.6, H) * (1.0 - smooth(18.4, 20.0, H))
@@ -1530,7 +1534,7 @@ object PixelWeatherEngine {
                     wholeA -> P.a
                     wholeB -> P.b
                     else -> {
-                        val arrived = reach - hypot(x - lx, (y - ly) * 1.1) / (170.0 * K) > screen(x shr 1, y shr 1) * 0.4
+                        val arrived = reach - hypot(x - lx, (y - ly) * 1.1) / (170.0 * K) > screenFast(x shr 1, y shr 1).toDouble() * 0.4
                         if (arrived) P.b else P.a
                     }
                 }

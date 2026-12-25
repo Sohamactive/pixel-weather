@@ -13,3 +13,7 @@
 *.keystore
 *.jks
 .kotlin/
+pixel-weather-source.json
+pixel-weather.tsx
+ref-*.ts
+ref-*.tsx

@@ -10,6 +10,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
+import android.view.View
 import android.widget.RemoteViews
 import com.soham.pixelweather.R
 import com.soham.pixelweather.data.WeatherForecast
@@ -35,19 +36,25 @@ class PixelWeatherWidgetProvider : AppWidgetProvider() {
                     AppWidgetManager.EXTRA_APPWIDGET_ID,
                     AppWidgetManager.INVALID_APPWIDGET_ID
                 )
-                if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                val owned = mgr.getAppWidgetIds(ComponentName(context, PixelWeatherWidgetProvider::class.java))
+                if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID && owned.contains(widgetId)) {
                     val pendingResult = goAsync()
                     CoroutineScope(Dispatchers.IO).launch {
                         try {
                             drawCachedWidget(context, mgr, widgetId, isSyncing = true)
                             refreshAndDrawWidget(context, mgr, widgetId, forceRefresh = true)
+                        } catch (_: Exception) {
+                            drawCachedWidget(context, mgr, widgetId, isSyncing = false)
                         } finally {
                             pendingResult.finish()
                         }
                     }
                 }
             }
-            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED -> {
                 val ids = mgr.getAppWidgetIds(ComponentName(context, PixelWeatherWidgetProvider::class.java))
                 for (id in ids) {
                     drawCachedWidget(context, mgr, id, isSyncing = false)
@@ -83,16 +90,28 @@ class PixelWeatherWidgetProvider : AppWidgetProvider() {
             store.deleteWidgetConfig(id)
             WeatherUpdateWorker.cancelForWidget(context, id)
         }
+        val remaining = AppWidgetManager.getInstance(context)
+            .getAppWidgetIds(ComponentName(context, PixelWeatherWidgetProvider::class.java))
+        if (remaining.isEmpty()) WeatherUpdateWorker.cancelSkyTick(context)
     }
 
     companion object {
         const val ACTION_REFRESH_WIDGET = "com.soham.pixelweather.ACTION_REFRESH_WIDGET"
+        private val FRAME_IDS = intArrayOf(
+            R.id.widget_frame_0,
+            R.id.widget_frame_1,
+            R.id.widget_frame_2,
+            R.id.widget_frame_3,
+            R.id.widget_frame_4,
+            R.id.widget_frame_5,
+            R.id.widget_frame_6,
+            R.id.widget_frame_7,
+            R.id.widget_frame_8,
+            R.id.widget_frame_9,
+            R.id.widget_frame_10,
+            R.id.widget_frame_11
+        )
 
-        /**
-         * Reads Android's true orientation-specific widget dimensions:
-         * - Portrait: OPTION_APPWIDGET_MIN_WIDTH x OPTION_APPWIDGET_MAX_HEIGHT
-         * - Landscape: OPTION_APPWIDGET_MAX_WIDTH x OPTION_APPWIDGET_MIN_HEIGHT
-         */
         fun getWidgetSizeDp(context: Context, opts: Bundle): Pair<Int, Int> {
             val isLandscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
             val minW = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
@@ -106,6 +125,15 @@ class PixelWeatherWidgetProvider : AppWidgetProvider() {
             val w = (if (rawW > 0) rawW else 300).coerceIn(110, 560)
             val h = (if (rawH > 0) rawH else 155).coerceIn(100, 560)
             return w to h
+        }
+
+        /** Immediately redraws all placed widgets from cache (e.g., after any in-app change). */
+        fun updateAllWidgetsFromCache(context: Context) {
+            val mgr = AppWidgetManager.getInstance(context)
+            val ids = mgr.getAppWidgetIds(ComponentName(context, PixelWeatherWidgetProvider::class.java))
+            for (id in ids) {
+                drawCachedWidget(context, mgr, id, isSyncing = false)
+            }
         }
 
         fun drawCachedWidget(
@@ -144,20 +172,10 @@ class PixelWeatherWidgetProvider : AppWidgetProvider() {
             widthDp: Int,
             heightDp: Int,
             density: Float,
-            isSyncing: Boolean
+            isSyncing: Boolean,
+            allowAnimation: Boolean
         ): RemoteViews {
-            val bitmap = PixelWeatherRenderer.renderWidgetBitmap(
-                forecast = forecast,
-                config = cfg,
-                widthDp = widthDp,
-                heightDp = heightDp,
-                density = density,
-                isSyncing = isSyncing
-            )
-
             val views = RemoteViews(context.packageName, R.layout.widget_pixel_weather)
-            views.setImageViewBitmap(R.id.widget_image, bitmap)
-
             val openIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 putExtra(MainActivity.EXTRA_CITY_ID, cfg.cityId)
@@ -168,19 +186,40 @@ class PixelWeatherWidgetProvider : AppWidgetProvider() {
                 openIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            views.setOnClickPendingIntent(R.id.widget_image, openPi)
 
-            val refreshIntent = Intent(context, PixelWeatherWidgetProvider::class.java).apply {
-                action = ACTION_REFRESH_WIDGET
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+            if (allowAnimation && cfg.animatedWidget) {
+                val frames = PixelWeatherRenderer.renderAnimatedWidgetFrames(
+                    forecast = forecast,
+                    config = cfg,
+                    widthDp = widthDp,
+                    heightDp = heightDp,
+                    density = density,
+                    isSyncing = isSyncing
+                )
+                views.setViewVisibility(R.id.widget_flipper, View.VISIBLE)
+                views.setViewVisibility(R.id.widget_image, View.GONE)
+                for (i in FRAME_IDS.indices) {
+                    views.setImageViewBitmap(FRAME_IDS[i], frames[i])
+                    views.setOnClickPendingIntent(FRAME_IDS[i], openPi)
+                }
+                views.setOnClickPendingIntent(R.id.widget_flipper, openPi)
+            } else {
+                val bitmap = PixelWeatherRenderer.renderWidgetBitmap(
+                    forecast = forecast,
+                    config = cfg,
+                    widthDp = widthDp,
+                    heightDp = heightDp,
+                    density = density,
+                    isSyncing = isSyncing,
+                    forAnimation = false
+                )
+                views.setViewVisibility(R.id.widget_flipper, View.GONE)
+                views.setViewVisibility(R.id.widget_image, View.VISIBLE)
+                views.setImageViewBitmap(R.id.widget_image, bitmap)
+                views.setOnClickPendingIntent(R.id.widget_image, openPi)
             }
-            val refreshPi = PendingIntent.getBroadcast(
-                context,
-                widgetId * 2 + 1,
-                refreshIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            views.setOnClickPendingIntent(R.id.widget_refresh_btn, refreshPi)
+
+            views.setViewVisibility(R.id.widget_refresh_btn, View.GONE)
             return views
         }
 
@@ -197,25 +236,33 @@ class PixelWeatherWidgetProvider : AppWidgetProvider() {
             val opts = optionsOverride ?: mgr.getAppWidgetOptions(widgetId)
             val density = context.resources.displayMetrics.density.coerceIn(1.5f, 3.0f)
 
-            // Android 12+ (API 31+): provide exact per-SizeF RemoteViews map so launcher never scales or crops
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                @Suppress("DEPRECATION")
-                val sizes = opts.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
-                if (!sizes.isNullOrEmpty()) {
-                    val map = LinkedHashMap<SizeF, RemoteViews>()
-                    for (sz in sizes.take(4)) {
-                        val w = sz.width.roundToInt().coerceIn(110, 560)
-                        val h = sz.height.roundToInt().coerceIn(100, 560)
-                        map[sz] = buildSingleRemoteViews(context, widgetId, cfg, forecast, w, h, density, isSyncing)
+            // Try animated (or static) exact-size push; fall back cleanly to single static frame if Binder rejects!
+            try {
+                if (!cfg.animatedWidget && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    @Suppress("DEPRECATION")
+                    val sizes = opts.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
+                    if (!sizes.isNullOrEmpty()) {
+                        val map = LinkedHashMap<SizeF, RemoteViews>()
+                        for (sz in sizes.take(3)) {
+                            val w = sz.width.roundToInt().coerceIn(110, 560)
+                            val h = sz.height.roundToInt().coerceIn(100, 560)
+                            map[sz] = buildSingleRemoteViews(context, widgetId, cfg, forecast, w, h, density, isSyncing, allowAnimation = false)
+                        }
+                        mgr.updateAppWidget(widgetId, RemoteViews(map))
+                        return
                     }
-                    mgr.updateAppWidget(widgetId, RemoteViews(map))
-                    return
                 }
-            }
 
-            val (wDp, hDp) = getWidgetSizeDp(context, opts)
-            val views = buildSingleRemoteViews(context, widgetId, cfg, forecast, wDp, hDp, density, isSyncing)
-            mgr.updateAppWidget(widgetId, views)
+                // For animated 12-frame ViewFlipper, send exact current orientation size so RGB_565 payload stays < 1.05 MB.
+                val (wDp, hDp) = getWidgetSizeDp(context, opts)
+                val views = buildSingleRemoteViews(context, widgetId, cfg, forecast, wDp, hDp, density, isSyncing, allowAnimation = cfg.animatedWidget)
+                mgr.updateAppWidget(widgetId, views)
+            } catch (_: Exception) {
+                // Safe single-frame static fallback
+                val (wDp, hDp) = getWidgetSizeDp(context, opts)
+                val fallback = buildSingleRemoteViews(context, widgetId, cfg, forecast, wDp, hDp, density, isSyncing, allowAnimation = false)
+                mgr.updateAppWidget(widgetId, fallback)
+            }
         }
     }
 }

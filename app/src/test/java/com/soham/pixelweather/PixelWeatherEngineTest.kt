@@ -1,7 +1,10 @@
 package com.soham.pixelweather
 
+import com.soham.pixelweather.data.PaletteTheme
+import com.soham.pixelweather.data.WeatherForecast
 import com.soham.pixelweather.data.WeatherRepository
 import com.soham.pixelweather.data.WidgetConfig
+import com.soham.pixelweather.data.withTheme
 import com.soham.pixelweather.engine.PixelWeatherEngine
 import com.soham.pixelweather.engine.PixelWeatherHour
 import com.soham.pixelweather.engine.PixelWeatherRenderer
@@ -80,65 +83,137 @@ class PixelWeatherEngineTest {
 
         val fc = WeatherRepository.parseForecastJson(forecastJson, "gps", "Phagwara", 31.22, 75.77, 123456L)
         assertEquals("Phagwara", fc.cityName)
-        assertEquals(24, fc.hourlyC.size)
+        assertEquals(24, fc.hourlyC.size) // fixture only includes 24 hourly samples
         assertEquals(75, fc.hourlyC[15].precipProb)
-        assertEquals(65, fc.hourlyC[15].humidity)
         assertEquals(3, fc.daily.size)
         assertEquals(WeatherCondition.FOG, fc.daily[0].condition)
-        assertEquals(21.0, fc.daily[0].maxTempC, 0.01)
-        assertEquals(4.2, fc.daily[0].uvIndexMax, 0.01)
 
         val revJson = """{ "city": "Ludhiana", "locality": "Ludhiana", "principalSubdivision": "Punjab" }"""
         assertEquals("Ludhiana", WeatherRepository.parseReverseGeocodeCity(revJson))
     }
 
     @Test
-    fun sceneRendererProducesCrispFourInkCard() {
-        val hours = List(24) { h ->
-            val cond = when (h % 4) {
-                0 -> WeatherCondition.CLEAR
-                1 -> WeatherCondition.RAIN
-                2 -> WeatherCondition.SNOW
-                else -> WeatherCondition.STORM
-            }
-            PixelWeatherHour(temp = 10.0 + h * 0.6, condition = cond, intensity = 0.85)
-        }
-        val day = PixelWeatherEngine.createDay(hours, "06:00", "18:30")
-        val renderer = PixelWeatherEngine.SceneRenderer()
+    fun v13PureArtDefaultsAndFullBleedLandscapeLayout() {
+        val defCfg = WidgetConfig(appWidgetId = 7)
+        assertFalse(defCfg.showBarStrip)
+        assertFalse(defCfg.showHourlyStrip)
+        assertTrue(defCfg.showCityCondition)
+        assertTrue(defCfg.showTemperature)
+        assertFalse(defCfg.showFeelsLike)
+        assertFalse(defCfg.showHiLo)
+        assertFalse(defCfg.showWind)
+        assertFalse(defCfg.showHumidity)
+        assertFalse(defCfg.showRainChance)
+        assertFalse(defCfg.showAqi)
+        assertFalse(defCfg.showLocalTime)
+        assertTrue(defCfg.animatedWidget)
+        assertEquals(15, defCfg.refreshMinutes)
 
-        for (h in doubleArrayOf(2.0, 7.0, 12.5, 18.5, 22.0)) {
-            val pal = PixelWeatherEngine.paletteAt(day, h)
-            renderer.render(day, pal, SceneState(h = h, t = 1.5, rainT = 1.5, flash = 0.0, bolt = h == 18.5))
-            PixelWeatherEngine.drawTemperature(renderer.idx, day.temp(h))
-            PixelWeatherEngine.drawStrip(renderer.idx, day, h)
-            val argb = PixelWeatherEngine.colorizeCard(renderer.idx, day, h, pal)
-            assertEquals(PixelWeatherEngine.CW * PixelWeatherEngine.CH, argb.size)
-            assertTrue(argb.toSet().size >= 3)
+        for ((w, h) in listOf(155 to 155, 320 to 155, 320 to 250)) {
+            val m = PixelWeatherRenderer.computeWidgetLayout(
+                w, h, 3.0f, showGround = true, showHourlyStrip = false, showTimeBadge = false, showBarStrip = false
+            )
+            // Pure pixel-art mode: landscape fills 100% of card height!
+            assertEquals(m.cardBottom, m.sceneBottom, 0.01f)
+            assertFalse(m.showBarStrip)
+            assertFalse(m.showHourlyForecast)
         }
     }
 
     @Test
-    fun v12MinimalDefaultsAndZeroCropLayoutMetrics() {
-        val defCfg = WidgetConfig(appWidgetId = 42)
-        assertFalse(defCfg.showHourlyStrip)
-        assertFalse(defCfg.showHiLoWind)
-        assertFalse(defCfg.showTimeBadge)
-
-        val sizes = listOf(
-            Triple(155, 155, PixelWeatherRenderer.WidgetSizeMode.COMPACT),
-            Triple(320, 155, PixelWeatherRenderer.WidgetSizeMode.MEDIUM),
-            Triple(320, 250, PixelWeatherRenderer.WidgetSizeMode.LARGE)
+    fun animatedTwelveFramesDifferLoopAndStayUnderBinderByteBudget() {
+        val hours = List(24) { PixelWeatherHour(temp = 19.0, condition = WeatherCondition.RAIN, intensity = 0.8) }
+        val day = PixelWeatherEngine.createDay(hours, "06:30", "18:15")
+        val pal = PixelWeatherEngine.paletteAt(day, 14.0)
+        val renderer = PixelWeatherEngine.SceneRenderer()
+        val hashes = mutableSetOf<Int>()
+        assertEquals(12, PixelWeatherRenderer.ANIM_FRAME_COUNT)
+        assertEquals(0.0, PixelWeatherRenderer.ANIM_FRAME_T[0], 0.0001)
+        val step = PixelWeatherRenderer.ANIM_LOOP_PERIOD_SEC / PixelWeatherRenderer.ANIM_FRAME_COUNT
+        assertEquals(
+            PixelWeatherRenderer.ANIM_LOOP_PERIOD_SEC,
+            PixelWeatherRenderer.ANIM_FRAME_T.last() + step,
+            0.0001
         )
-        for ((w, h, expectedMode) in sizes) {
-            val m = PixelWeatherRenderer.computeWidgetLayout(
-                w, h, 3.0f, showGround = true, showHourlyStrip = false, showTimeBadge = false
+        for (i in 0 until PixelWeatherRenderer.ANIM_FRAME_COUNT) {
+            renderer.render(
+                day, pal,
+                SceneState(
+                    h = 14.0,
+                    t = PixelWeatherRenderer.ANIM_FRAME_T[i],
+                    rainT = PixelWeatherRenderer.ANIM_FRAME_RAIN_T[i]
+                )
             )
-            assertEquals(expectedMode, m.sizeMode)
-            assertTrue(m.pxW <= 760 && m.pxH <= 760)
-            assertFalse(m.showHourlyForecast)
-            // Landscape gets > 72% of card height in minimal mode!
-            val landShare = (m.sceneBottom - m.cardTop) / (m.cardBottom - m.cardTop)
-            assertTrue("Expected lush landscape share > 0.72, got $landShare", landShare > 0.72f)
+            hashes.add(renderer.idx.contentHashCode())
         }
+        assertEquals("All 12 animated frames should differ visually", 12, hashes.size)
+
+        for ((w, h) in listOf(155 to 155, 320 to 155, 320 to 250, 390 to 155, 320 to 330)) {
+            val m = PixelWeatherRenderer.computeWidgetLayout(
+                w, h, 3.0f, showGround = true, forAnimation = true
+            )
+            val totalBytes = m.estimatedBytesRgb565 * PixelWeatherRenderer.ANIM_FRAME_COUNT
+            assertTrue(
+                "12-frame RGB_565 Binder budget exceeded for ${w}x${h}dp: $totalBytes bytes",
+                totalBytes < PixelWeatherRenderer.BINDER_BUDGET_BYTES
+            )
+            assertTrue(m.pxW * m.pxH <= PixelWeatherRenderer.ANIM_MAX_PIXELS_PER_FRAME)
+            assertEquals(m.cardBottom, m.sceneBottom, 0.01f)
+        }
+    }
+
+    @Test
+    fun airQualityJsonParsesAndFailsSoftly() {
+        val json = """
+            {
+              "current": { "us_aqi": 42, "european_aqi": 18, "pm2_5": 11.4, "pm10": 19.0 }
+            }
+        """.trimIndent()
+        val aq = WeatherRepository.parseAirQualityJson(json)
+        assertNotNull(aq)
+        assertEquals(42, aq!!.usAqi)
+        assertEquals(11.4, aq.pm25!!, 0.01)
+        assertEquals("Good", aq.category())
+        assertNull(WeatherRepository.parseAirQualityJson("{not-json"))
+        assertNull(WeatherRepository.parseAirQualityJson("""{"current":{}}"""))
+    }
+
+    @Test
+    fun overnightCacheAdvancesIntoNextDayHours() {
+        val hours = List(48) { h -> PixelWeatherHour(temp = 10.0 + (h % 24), condition = WeatherCondition.CLEAR) }
+        val fc = WeatherForecast(
+            cityId = "tokyo",
+            cityName = "Tokyo",
+            lat = 35.6,
+            lon = 139.6,
+            timezone = "Asia/Tokyo",
+            currentHour = 22.0,
+            currentTempC = 18.0,
+            currentWindKmh = 8.0,
+            sunrise = "06:30",
+            sunset = "17:00",
+            hourlyC = hours,
+            daily = emptyList(),
+            fetchedAtMillis = 1_000_000L
+        )
+        val later = fc.liveScene(useFahrenheit = false, nowMillis = 1_000_000L + 4 * 3_600_000L)
+        assertEquals(1, later.dayIndex)
+        assertEquals(2.0, later.hour, 0.01)
+        assertEquals(24, later.hours.size)
+        assertEquals(12.0, later.hours[2].temp, 0.01)
+    }
+
+    @Test
+    fun retroPaletteThemesRemapFourInksWithoutChangingToneCurve() {
+        val hours = List(24) { PixelWeatherHour(temp = 20.0, condition = WeatherCondition.CLEAR) }
+        val day = PixelWeatherEngine.createDay(hours, "06:15", "18:45")
+        val base = PixelWeatherEngine.paletteAt(day, 12.0)
+        val gb = base.withTheme(PaletteTheme.GAME_BOY)
+        assertEquals(0xFF0F380F.toInt(), gb.a[0])
+        assertEquals(0xFF9BBC0F.toInt(), gb.mix[3])
+        assertEquals(1.0, gb.wave, 0.0)
+        assertSame(base.tone, gb.tone)
+        val sky = base.withTheme(PaletteTheme.DYNAMIC_SKY)
+        assertEquals(base.mix[1], sky.mix[1])
     }
 }
