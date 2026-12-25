@@ -2,13 +2,109 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_widget_frame"
+    android:clipToOutline="true"
+    android:outlineProvider="background">
+
+    <ViewFlipper
+        android:id="@+id/widget_flipper"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:autoStart="true"
+        android:flipInterval="100">
+
+        <ImageView
+            android:id="@+id/widget_frame_0"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:contentDescription="@string/widget_name" />
+
+        <ImageView
+            android:id="@+id/widget_frame_1"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:contentDescription="@string/widget_name" />
+
+        <ImageView
+            android:id="@+id/widget_frame_2"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:contentDescription="@string/widget_name" />
+
+        <ImageView
+            android:id="@+id/widget_frame_3"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:contentDescription="@string/widget_name" />
+
+        <ImageView
+            android:id="@+id/widget_frame_4"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:contentDescription="@string/widget_name" />
+
+        <ImageView
+            android:id="@+id/widget_frame_5"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:contentDescription="@string/widget_name" />
+
+        <ImageView
+            android:id="@+id/widget_frame_6"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:contentDescription="@string/widget_name" />
+
+        <ImageView
+            android:id="@+id/widget_frame_7"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:contentDescription="@string/widget_name" />
+
+        <ImageView
+            android:id="@+id/widget_frame_8"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:contentDescription="@string/widget_name" />
+
+        <ImageView
+            android:id="@+id/widget_frame_9"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:contentDescription="@string/widget_name" />
+
+        <ImageView
+            android:id="@+id/widget_frame_10"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:contentDescription="@string/widget_name" />
+
+        <ImageView
+            android:id="@+id/widget_frame_11"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:contentDescription="@string/widget_name" />
+    </ViewFlipper>
 
     <ImageView
         android:id="@+id/widget_image"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="fitXY"
+        android:visibility="gone"
         android:contentDescription="@string/widget_name" />
 
     <TextView
@@ -19,11 +115,13 @@
         android:layout_alignParentBottom="true"
         android:layout_marginEnd="6dp"
         android:layout_marginBottom="4dp"
+        android:fontFamily="@font/silkscreen"
         android:gravity="center"
         android:text="↻"
         android:textColor="#D0FFF6DA"
         android:textSize="16sp"
         android:textStyle="bold"
+        android:visibility="gone"
         android:contentDescription="@string/refresh" />
 
 </RelativeLayout>

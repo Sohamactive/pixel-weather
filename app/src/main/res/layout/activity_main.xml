@@ -11,7 +11,6 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Top Header -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -28,20 +27,21 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="monospace"
+                    android:fontFamily="@font/silkscreen"
+                    android:letterSpacing="0.14"
                     android:text="PIXEL WEATHER"
                     android:textColor="@color/accent_gold"
                     android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.14" />
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tv_status"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:fontFamily="@font/silkscreen"
                     android:text="Live Open-Meteo Forecast"
                     android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <TextView
@@ -49,20 +49,20 @@
                 android:layout_width="wrap_content"
                 android:layout_height="36dp"
                 android:background="@drawable/bg_chip"
+                android:fontFamily="@font/silkscreen"
                 android:gravity="center"
                 android:paddingHorizontal="14dp"
                 android:text="↻ Sync"
                 android:textColor="@color/text_primary"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Saved Cities + GPS Quick-Switch Bar -->
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:scrollbars="none"
-            android:paddingBottom="12dp">
+            android:paddingBottom="12dp"
+            android:scrollbars="none">
 
             <LinearLayout
                 android:id="@+id/cities_bar"
@@ -72,7 +72,6 @@
                 android:orientation="horizontal" />
         </HorizontalScrollView>
 
-        <!-- Live Animated Pixel Weather Hero Card -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -84,14 +83,13 @@
                 android:layout_height="360dp" />
         </FrameLayout>
 
-        <!-- 24-Hour Time Scrubber Card -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
             android:background="@drawable/bg_card_dark"
             android:orientation="vertical"
-            android:padding="14dp"
-            android:layout_marginBottom="14dp">
+            android:padding="14dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -115,6 +113,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="30dp"
                     android:background="@drawable/bg_chip_selected"
+                    android:fontFamily="@font/silkscreen"
                     android:gravity="center"
                     android:paddingHorizontal="12dp"
                     android:text="@string/now"
@@ -130,8 +129,10 @@
                 android:layout_marginTop="8dp"
                 android:max="230"
                 android:progress="120"
-                android:progressTint="@color/accent_gold"
-                android:thumbTint="@color/accent_gold" />
+                android:progressDrawable="@drawable/pixel_seek_progress"
+                android:splitTrack="false"
+                android:thumb="@drawable/pixel_seek_thumb"
+                android:thumbOffset="0dp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -198,28 +199,25 @@
                 android:textSize="11sp" />
         </LinearLayout>
 
-
-        <!-- Weather Stats Card (instant stats when tapping the widget!) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
             android:background="@drawable/bg_card_dark"
             android:orientation="vertical"
-            android:padding="14dp"
-            android:layout_marginBottom="14dp">
+            android:padding="14dp">
 
             <TextView
                 android:id="@+id/tv_stats_heading"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="monospace"
+                android:fontFamily="@font/silkscreen"
+                android:letterSpacing="0.12"
                 android:text="WEATHER STATS"
                 android:textColor="@color/accent_gold"
                 android:textSize="12sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.12" />
+                android:textStyle="bold" />
 
-            <!-- 2x3 Stats Grid -->
             <LinearLayout
                 android:id="@+id/stats_grid"
                 android:layout_width="match_parent"
@@ -227,17 +225,16 @@
                 android:layout_marginTop="10dp"
                 android:orientation="vertical" />
 
-            <!-- Next 24 Hours Horizontal Strip -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:fontFamily="monospace"
+                android:fontFamily="@font/silkscreen"
+                android:letterSpacing="0.1"
                 android:text="HOURLY FORECAST"
                 android:textColor="@color/accent_teal"
                 android:textSize="11sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.1" />
+                android:textStyle="bold" />
 
             <HorizontalScrollView
                 android:layout_width="match_parent"
@@ -252,17 +249,16 @@
                     android:orientation="horizontal" />
             </HorizontalScrollView>
 
-            <!-- 7-Day Forecast List -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:fontFamily="monospace"
+                android:fontFamily="@font/silkscreen"
+                android:letterSpacing="0.1"
                 android:text="7-DAY FORECAST"
                 android:textColor="@color/accent_teal"
                 android:textSize="11sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.1" />
+                android:textStyle="bold" />
 
             <LinearLayout
                 android:id="@+id/daily_forecast_container"
@@ -272,34 +268,33 @@
                 android:orientation="vertical" />
         </LinearLayout>
 
-        <!-- Widget Studio & Settings Card -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
             android:background="@drawable/bg_card_dark"
             android:orientation="vertical"
-            android:padding="14dp"
-            android:layout_marginBottom="14dp">
+            android:padding="14dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="monospace"
+                android:fontFamily="@font/silkscreen"
+                android:letterSpacing="0.12"
                 android:text="WIDGET STUDIO"
                 android:textColor="@color/accent_gold"
                 android:textSize="12sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.12" />
+                android:textStyle="bold" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Preview how your home-screen widget adapts to any size, tweak defaults, or pin one directly."
+                android:fontFamily="@font/silkscreen"
+                android:text="Preview any size, pick floating overlays, or pin a widget."
                 android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
+                android:textSize="11sp" />
 
-            <!-- Size Preview Selector -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -313,10 +308,11 @@
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_chip"
+                    android:fontFamily="@font/silkscreen"
                     android:gravity="center"
                     android:text="2×2 Compact"
                     android:textColor="@color/text_primary"
-                    android:textSize="12sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -326,10 +322,11 @@
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_chip_selected"
+                    android:fontFamily="@font/silkscreen"
                     android:gravity="center"
                     android:text="4×2 Classic"
                     android:textColor="@color/accent_ink"
-                    android:textSize="12sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -338,14 +335,14 @@
                     android:layout_height="34dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_chip"
+                    android:fontFamily="@font/silkscreen"
                     android:gravity="center"
                     android:text="4×3 Forecast"
                     android:textColor="@color/text_primary"
-                    android:textSize="12sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Live Widget Bitmap Preview -->
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -358,11 +355,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="190dp"
                     android:layout_gravity="center"
-                    android:scaleType="fitCenter"
-                    android:contentDescription="Widget live preview" />
+                    android:contentDescription="Widget live preview"
+                    android:scaleType="fitCenter" />
             </FrameLayout>
 
-            <!-- Quick Global Settings Row -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -376,10 +372,11 @@
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_chip"
+                    android:fontFamily="@font/silkscreen"
                     android:gravity="center"
                     android:text="Unit: °C"
                     android:textColor="@color/text_primary"
-                    android:textSize="12sp" />
+                    android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/btn_toggle_clock"
@@ -388,10 +385,11 @@
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_chip"
+                    android:fontFamily="@font/silkscreen"
                     android:gravity="center"
                     android:text="Clock: 12h"
                     android:textColor="@color/text_primary"
-                    android:textSize="12sp" />
+                    android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/btn_toggle_ground"
@@ -399,44 +397,192 @@
                     android:layout_height="34dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_chip"
+                    android:fontFamily="@font/silkscreen"
                     android:gravity="center"
                     android:text="Ground: On"
                     android:textColor="@color/text_primary"
-                    android:textSize="12sp" />
+                    android:textSize="11sp" />
             </LinearLayout>
 
-            <!-- Pin Widget CTA -->
+            <TextView
+                android:id="@+id/btn_toggle_theme"
+                android:layout_width="match_parent"
+                android:layout_height="34dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_chip"
+                android:fontFamily="@font/silkscreen"
+                android:gravity="center"
+                android:text="Theme: Dynamic Sky"
+                android:textColor="@color/text_primary"
+                android:textSize="11sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:fontFamily="@font/silkscreen"
+                android:letterSpacing="0.1"
+                android:text="FLOATING OVERLAYS"
+                android:textColor="@color/accent_teal"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="@font/silkscreen"
+                android:text="Stats float over the landscape with ink outlines. No bottom bars."
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <CheckBox
+                    android:id="@+id/cb_show_city"
+                    style="@style/PixelCheckBox"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:checked="true"
+                    android:fontFamily="@font/silkscreen"
+                    android:text="City"
+                    android:textSize="11sp" />
+
+                <CheckBox
+                    android:id="@+id/cb_show_temp"
+                    style="@style/PixelCheckBox"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:checked="true"
+                    android:fontFamily="@font/silkscreen"
+                    android:text="Temp"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <CheckBox
+                    android:id="@+id/cb_show_feels"
+                    style="@style/PixelCheckBox"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/silkscreen"
+                    android:text="Feels"
+                    android:textSize="11sp" />
+
+                <CheckBox
+                    android:id="@+id/cb_show_hilo"
+                    style="@style/PixelCheckBox"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/silkscreen"
+                    android:text="Hi/Lo"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <CheckBox
+                    android:id="@+id/cb_show_wind"
+                    style="@style/PixelCheckBox"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/silkscreen"
+                    android:text="Wind"
+                    android:textSize="11sp" />
+
+                <CheckBox
+                    android:id="@+id/cb_show_humidity"
+                    style="@style/PixelCheckBox"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/silkscreen"
+                    android:text="Humidity"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <CheckBox
+                    android:id="@+id/cb_show_rain"
+                    style="@style/PixelCheckBox"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/silkscreen"
+                    android:text="Rain %"
+                    android:textSize="11sp" />
+
+                <CheckBox
+                    android:id="@+id/cb_show_aqi"
+                    style="@style/PixelCheckBox"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/silkscreen"
+                    android:text="AQI"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <CheckBox
+                android:id="@+id/cb_show_time"
+                style="@style/PixelCheckBox"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/silkscreen"
+                android:text="Local time"
+                android:textSize="11sp" />
+
             <TextView
                 android:id="@+id/btn_pin_widget"
                 android:layout_width="match_parent"
                 android:layout_height="44dp"
                 android:layout_marginTop="12dp"
                 android:background="@drawable/bg_button_accent"
+                android:fontFamily="@font/silkscreen"
                 android:gravity="center"
                 android:text="@string/pin_widget"
                 android:textColor="@color/accent_ink"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Active Home-Screen Widgets Section -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="20dp"
             android:background="@drawable/bg_card_dark"
             android:orientation="vertical"
-            android:padding="14dp"
-            android:layout_marginBottom="20dp">
+            android:padding="14dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="monospace"
+                android:fontFamily="@font/silkscreen"
+                android:letterSpacing="0.1"
                 android:text="ACTIVE HOME-SCREEN WIDGETS"
                 android:textColor="@color/accent_teal"
                 android:textSize="12sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.1" />
+                android:textStyle="bold" />
 
             <LinearLayout
                 android:id="@+id/active_widgets_container"

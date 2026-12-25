@@ -1,7 +1,6 @@
 package com.soham.pixelweather.ui
 
 import android.Manifest
-import android.app.AlertDialog
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
@@ -20,6 +19,7 @@ import com.soham.pixelweather.engine.PixelWeatherEngine
 import com.soham.pixelweather.engine.PixelWeatherRenderer
 import com.soham.pixelweather.engine.WeatherCondition
 import com.soham.pixelweather.widget.PixelWeatherWidgetProvider
+import com.soham.pixelweather.widget.WeatherUpdateWorker
 import kotlinx.coroutines.*
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -34,6 +34,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private var studioPreviewJob: Job? = null
+    private var forecastJob: Job? = null
+    private var forecastGeneration = 0
     private lateinit var store: WidgetPrefsStore
     private lateinit var repo: WeatherRepository
 
@@ -54,13 +57,25 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnToggleUnit: TextView
     private lateinit var btnToggleClock: TextView
     private lateinit var btnToggleGround: TextView
+    private lateinit var btnToggleTheme: TextView
     private lateinit var activeWidgetsContainer: LinearLayout
+    private lateinit var cbShowCity: CheckBox
+    private lateinit var cbShowTemp: CheckBox
+    private lateinit var cbShowFeels: CheckBox
+    private lateinit var cbShowHiLo: CheckBox
+    private lateinit var cbShowWind: CheckBox
+    private lateinit var cbShowHumidity: CheckBox
+    private lateinit var cbShowRain: CheckBox
+    private lateinit var cbShowAqi: CheckBox
+    private lateinit var cbShowTime: CheckBox
 
     private var global = GlobalSettings()
     private var currentForecast: WeatherForecast? = null
+    private var currentDay: PixelWeatherEngine.PixelWeatherDay? = null
     private var scrubbedHour = 12.0
-    private var previewSizePreset = 1 // 0=2x2, 1=4x2, 2=4x3
+    private var previewSizePreset = 1
     private var updatingSeekProgrammatically = false
+    private var bindingOverlays = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,6 +94,8 @@ class MainActivity : AppCompatActivity() {
         setupListeners()
         rebuildCitiesBar()
         updateGlobalToggleLabels()
+        bindOverlayChecks()
+        WeatherUpdateWorker.ensureScheduledForAll(this)
         loadCityForecast(global.activeCityId, forceRefresh = true)
     }
 
@@ -94,7 +111,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        pixelView.resumeAnimation()
         refreshActiveWidgetsList()
+    }
+
+    override fun onPause() {
+        pixelView.pauseAnimation()
+        super.onPause()
     }
 
     override fun onDestroy() {
@@ -120,7 +143,20 @@ class MainActivity : AppCompatActivity() {
         btnToggleUnit = findViewById(R.id.btn_toggle_unit)
         btnToggleClock = findViewById(R.id.btn_toggle_clock)
         btnToggleGround = findViewById(R.id.btn_toggle_ground)
+        btnToggleTheme = findViewById(R.id.btn_toggle_theme)
         activeWidgetsContainer = findViewById(R.id.active_widgets_container)
+        cbShowCity = findViewById(R.id.cb_show_city)
+        cbShowTemp = findViewById(R.id.cb_show_temp)
+        cbShowFeels = findViewById(R.id.cb_show_feels)
+        cbShowHiLo = findViewById(R.id.cb_show_hilo)
+        cbShowWind = findViewById(R.id.cb_show_wind)
+        cbShowHumidity = findViewById(R.id.cb_show_humidity)
+        cbShowRain = findViewById(R.id.cb_show_rain)
+        cbShowAqi = findViewById(R.id.cb_show_aqi)
+        cbShowTime = findViewById(R.id.cb_show_time)
+        PixelUi.applyTree(findViewById(android.R.id.content))
+        tvScrubInfo.typeface = Typeface.MONOSPACE
+        tvDayMeta.typeface = Typeface.MONOSPACE
     }
 
     private fun setupListeners() {
@@ -130,7 +166,7 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<TextView>(R.id.btn_now).setOnClickListener {
             val fc = currentForecast ?: return@setOnClickListener
-            setScrubbedHour(fc.currentHour, updateView = true)
+            setScrubbedHour(fc.liveScene(global.useFahrenheit).hour, updateView = true)
         }
 
         pixelView.onHourScrubbed = { h ->
@@ -144,7 +180,9 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             override fun onStartTrackingTouch(sb: SeekBar?) {}
-            override fun onStopTrackingTouch(sb: SeekBar?) {}
+            override fun onStopTrackingTouch(sb: SeekBar?) {
+                renderStudioPreviewAsync()
+            }
         })
 
         btnPreview2x2.setOnClickListener { selectPreviewPreset(0) }
@@ -153,25 +191,63 @@ class MainActivity : AppCompatActivity() {
 
         btnToggleUnit.setOnClickListener {
             global = global.copy(useFahrenheit = !global.useFahrenheit)
-            store.saveGlobalSettings(global)
-            updateGlobalToggleLabels()
-            applyForecastToUi()
+            onGlobalDisplaySettingChanged()
         }
         btnToggleClock.setOnClickListener {
             global = global.copy(use24h = !global.use24h)
-            store.saveGlobalSettings(global)
-            updateGlobalToggleLabels()
-            applyForecastToUi()
+            onGlobalDisplaySettingChanged()
         }
         btnToggleGround.setOnClickListener {
             global = global.copy(showGround = !global.showGround)
-            store.saveGlobalSettings(global)
-            updateGlobalToggleLabels()
-            applyForecastToUi()
+            onGlobalDisplaySettingChanged()
         }
+        btnToggleTheme.setOnClickListener {
+            val themes = PaletteTheme.entries
+            val next = themes[(themes.indexOf(global.paletteTheme) + 1) % themes.size]
+            global = global.copy(paletteTheme = next)
+            onGlobalDisplaySettingChanged()
+        }
+
+        val overlayListener = CompoundButton.OnCheckedChangeListener { _, _ ->
+            if (bindingOverlays) return@OnCheckedChangeListener
+            global = global.copy(
+                showCityCondition = cbShowCity.isChecked,
+                showTemperature = cbShowTemp.isChecked,
+                showFeelsLike = cbShowFeels.isChecked,
+                showHiLo = cbShowHiLo.isChecked,
+                showWind = cbShowWind.isChecked,
+                showHumidity = cbShowHumidity.isChecked,
+                showRainChance = cbShowRain.isChecked,
+                showAqi = cbShowAqi.isChecked,
+                showLocalTime = cbShowTime.isChecked
+            )
+            onGlobalDisplaySettingChanged()
+        }
+        listOf(
+            cbShowCity, cbShowTemp, cbShowFeels, cbShowHiLo, cbShowWind,
+            cbShowHumidity, cbShowRain, cbShowAqi, cbShowTime
+        ).forEach { it.setOnCheckedChangeListener(overlayListener) }
 
         findViewById<TextView>(R.id.btn_pin_widget).setOnClickListener {
             requestPinHomeScreenWidget()
+        }
+    }
+
+    private fun onGlobalDisplaySettingChanged() {
+        store.saveGlobalSettings(global)
+        updateGlobalToggleLabels()
+        applyForecastToUi()
+        scope.launch(Dispatchers.IO) {
+            val mgr = AppWidgetManager.getInstance(this@MainActivity)
+            val ids = mgr.getAppWidgetIds(ComponentName(this@MainActivity, PixelWeatherWidgetProvider::class.java))
+            store.syncGlobalDisplayToAllWidgets(ids, global)
+            PixelWeatherWidgetProvider.updateAllWidgetsFromCache(this@MainActivity)
+        }
+    }
+
+    private fun syncWidgetsFromCacheAsync() {
+        scope.launch(Dispatchers.IO) {
+            PixelWeatherWidgetProvider.updateAllWidgetsFromCache(this@MainActivity)
         }
     }
 
@@ -183,13 +259,28 @@ class MainActivity : AppCompatActivity() {
             tv.setBackgroundResource(if (sel) R.drawable.bg_chip_selected else R.drawable.bg_chip)
             tv.setTextColor(ContextCompat.getColor(this, if (sel) R.color.accent_ink else R.color.text_primary))
         }
-        renderStudioPreview()
+        renderStudioPreviewAsync()
     }
 
     private fun updateGlobalToggleLabels() {
         btnToggleUnit.text = if (global.useFahrenheit) "Unit: °F" else "Unit: °C"
         btnToggleClock.text = if (global.use24h) "Clock: 24h" else "Clock: 12h"
         btnToggleGround.text = if (global.showGround) "Ground: On" else "Ground: Off"
+        btnToggleTheme.text = "Theme: ${global.paletteTheme.label}"
+    }
+
+    private fun bindOverlayChecks() {
+        bindingOverlays = true
+        cbShowCity.isChecked = global.showCityCondition
+        cbShowTemp.isChecked = global.showTemperature
+        cbShowFeels.isChecked = global.showFeelsLike
+        cbShowHiLo.isChecked = global.showHiLo
+        cbShowWind.isChecked = global.showWind
+        cbShowHumidity.isChecked = global.showHumidity
+        cbShowRain.isChecked = global.showRainChance
+        cbShowAqi.isChecked = global.showAqi
+        cbShowTime.isChecked = global.showLocalTime
+        bindingOverlays = false
     }
 
     private fun rebuildCitiesBar() {
@@ -201,7 +292,8 @@ class MainActivity : AppCompatActivity() {
             val selected = c.id == global.activeCityId
             val chip = TextView(this).apply {
                 text = if (c.isGps) "◎ GPS" else c.name
-                textSize = 13f
+                textSize = 12.5f
+                PixelUi.apply(this, bold = true)
                 gravity = Gravity.CENTER
                 setPadding((14 * density).roundToInt(), (7 * density).roundToInt(), (14 * density).roundToInt(), (7 * density).roundToInt())
                 setBackgroundResource(if (selected) R.drawable.bg_chip_selected else R.drawable.bg_chip)
@@ -220,19 +312,19 @@ class MainActivity : AppCompatActivity() {
                 }
                 if (!c.isGps) {
                     setOnLongClickListener {
-                        AlertDialog.Builder(this@MainActivity)
-                            .setTitle("Remove ${c.name}?")
-                            .setPositiveButton("Remove") { _, _ ->
-                                val remaining = store.removeCity(c.id)
-                                if (global.activeCityId == c.id) {
-                                    global = global.copy(activeCityId = remaining.first().id)
-                                    store.saveGlobalSettings(global)
-                                    loadCityForecast(global.activeCityId, forceRefresh = false)
-                                }
-                                rebuildCitiesBar()
+                        PixelUi.showConfirm(
+                            this@MainActivity,
+                            "REMOVE CITY",
+                            "Remove ${c.name} from saved cities?"
+                        ) {
+                            val remaining = store.removeCity(c.id)
+                            if (global.activeCityId == c.id) {
+                                global = global.copy(activeCityId = remaining.first().id)
+                                store.saveGlobalSettings(global)
+                                loadCityForecast(global.activeCityId, forceRefresh = false)
                             }
-                            .setNegativeButton("Cancel", null)
-                            .show()
+                            rebuildCitiesBar()
+                        }
                         true
                     }
                 }
@@ -242,7 +334,8 @@ class MainActivity : AppCompatActivity() {
 
         val addChip = TextView(this).apply {
             text = getString(R.string.add_city)
-            textSize = 13f
+            textSize = 12.5f
+            PixelUi.apply(this, bold = true)
             gravity = Gravity.CENTER
             setPadding((14 * density).roundToInt(), (7 * density).roundToInt(), (14 * density).roundToInt(), (7 * density).roundToInt())
             setBackgroundResource(R.drawable.bg_chip)
@@ -258,19 +351,19 @@ class MainActivity : AppCompatActivity() {
             Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
         if (!granted) {
-            ActivityCompat.requestPermissions(
-                this,
-                arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION),
-                REQ_LOCATION
-            )
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), REQ_LOCATION)
         }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQ_LOCATION && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
-            if (global.activeCityId == WidgetConfig.GPS_CITY_ID) {
-                loadCityForecast(WidgetConfig.GPS_CITY_ID, forceRefresh = true)
+        if (requestCode == REQ_LOCATION) {
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+                if (global.activeCityId == WidgetConfig.GPS_CITY_ID) {
+                    loadCityForecast(WidgetConfig.GPS_CITY_ID, forceRefresh = true)
+                }
+            } else {
+                tvStatus.text = "Location permission denied · GPS widgets need coarse location"
             }
         }
     }
@@ -279,30 +372,43 @@ class MainActivity : AppCompatActivity() {
         val city = store.getCity(cityId)
         val cached = repo.getCachedForecast(city.id) ?: WeatherRepository.fallbackForecast(city)
         currentForecast = cached
-        scrubbedHour = cached.currentHour
-        applyForecastToUi(snapHour = cached.currentHour)
+        scrubbedHour = cached.liveScene(global.useFahrenheit).hour
+        applyForecastToUi(snapHour = scrubbedHour)
         tvStatus.text = if (forceRefresh) "Syncing ${city.name}…" else "Cached · ${city.name}"
 
-        scope.launch {
+        val generation = ++forecastGeneration
+        forecastJob?.cancel()
+        forecastJob = scope.launch {
             val fresh = repo.fetchForecastForCity(city.id, forceRefresh = forceRefresh)
+            if (generation != forecastGeneration || global.activeCityId != city.id) return@launch
             currentForecast = fresh
-            scrubbedHour = fresh.currentHour
-            applyForecastToUi(snapHour = fresh.currentHour)
-            tvStatus.text = if (fresh.fetchedAtMillis > 0L) {
-                "Live · ${fresh.cityName} (Open-Meteo)"
-            } else {
-                "Offline preview · ${fresh.cityName}"
+            scrubbedHour = fresh.liveScene(global.useFahrenheit).hour
+            applyForecastToUi(snapHour = scrubbedHour)
+            tvStatus.text = when {
+                fresh.fetchedAtMillis <= 0L -> "Offline · ${fresh.cityName}"
+                fresh.isStale() -> "Cached · ${fresh.cityName} (stale)"
+                fresh.airQuality == null -> "Auto-Sync · ${fresh.cityName} (AQI unavailable)"
+                else -> "Auto-Sync · ${fresh.cityName} (Open-Meteo)"
             }
+            syncWidgetsFromCacheAsync()
         }
     }
 
     private fun applyForecastToUi(snapHour: Double? = null) {
         val fc = currentForecast ?: return
+        val live = fc.liveScene(global.useFahrenheit)
+        currentDay = PixelWeatherEngine.createDay(
+            live.hours,
+            live.sunrise,
+            live.sunset,
+            global.useFahrenheit
+        )
         pixelView.setWeatherData(
             fc = fc,
             fahrenheit = global.useFahrenheit,
             clock24h = global.use24h,
             ground = global.showGround,
+            theme = global.paletteTheme,
             snapHour = snapHour
         )
         setScrubbedHour(snapHour ?: scrubbedHour, updateView = false)
@@ -311,16 +417,18 @@ class MainActivity : AppCompatActivity() {
         val hi = fc.highTemp(global.useFahrenheit).roundToInt()
         val lo = fc.lowTemp(global.useFahrenheit).roundToInt()
         val wind = fc.currentWindKmh.roundToInt()
-        val sr = fc.sunrise.substringAfter("T", fc.sunrise).take(5)
-        val ss = fc.sunset.substringAfter("T", fc.sunset).take(5)
+        val liveDaily = fc.liveDaily()
+        val sr = (liveDaily?.sunrise ?: fc.sunrise).substringAfter("T", liveDaily?.sunrise ?: fc.sunrise).take(5)
+        val ss = (liveDaily?.sunset ?: fc.sunset).substringAfter("T", liveDaily?.sunset ?: fc.sunset).take(5)
         tvDayMeta.text = "H: $hi$u  L: $lo$u  ·  Wind: $wind km/h  ·  ☀ $sr / ☾ $ss"
 
         renderHourlyAndDailyStats(fc)
-        renderStudioPreview()
+        renderStudioPreviewAsync()
     }
 
     private fun setScrubbedHour(h: Double, updateView: Boolean) {
         val fc = currentForecast ?: return
+        val day = currentDay ?: return
         scrubbedHour = h.coerceIn(0.0, 23.9)
         if (updateView) pixelView.setTargetHour(scrubbedHour)
 
@@ -328,12 +436,6 @@ class MainActivity : AppCompatActivity() {
         seekHour.progress = (scrubbedHour * 10.0).roundToInt().coerceIn(0, 230)
         updatingSeekProgrammatically = false
 
-        val day = PixelWeatherEngine.createDay(
-            fc.hourlyInUnit(global.useFahrenheit),
-            fc.sunrise,
-            fc.sunset,
-            global.useFahrenheit
-        )
         val cond = PixelWeatherEngine.conditionLabel(day, scrubbedHour, global.use24h)
         val temp = day.temp(scrubbedHour).roundToInt()
         val unitStr = if (global.useFahrenheit) "°F" else "°C"
@@ -341,7 +443,15 @@ class MainActivity : AppCompatActivity() {
         tvScrubInfo.text = "$timeStr  •  $cond  •  $temp$unitStr"
 
         renderSelectedHourStatsGrid(fc, day)
-        renderStudioPreview()
+    }
+
+    private fun pixelLabel(text: String, size: Float, color: Int, bold: Boolean = false, mono: Boolean = false): TextView {
+        return TextView(this).apply {
+            this.text = text
+            textSize = size
+            PixelUi.apply(this, bold = bold, mono = mono)
+            setTextColor(ContextCompat.getColor(this@MainActivity, color))
+        }
     }
 
     private fun renderSelectedHourStatsGrid(fc: WeatherForecast, day: PixelWeatherEngine.PixelWeatherDay) {
@@ -355,9 +465,13 @@ class MainActivity : AppCompatActivity() {
 
         val hi = fc.highTemp(global.useFahrenheit).roundToInt()
         val lo = fc.lowTemp(global.useFahrenheit).roundToInt()
-        val sr = fc.sunrise.substringAfter("T", fc.sunrise).take(5)
-        val ss = fc.sunset.substringAfter("T", fc.sunset).take(5)
-        val uv = fc.daily.firstOrNull()?.uvIndexMax?.let { String.format(Locale.US, "%.1f", it) } ?: "--"
+        val liveDaily = fc.liveDaily()
+        val sr = (liveDaily?.sunrise ?: fc.sunrise).substringAfter("T", liveDaily?.sunrise ?: fc.sunrise).take(5)
+        val ss = (liveDaily?.sunset ?: fc.sunset).substringAfter("T", liveDaily?.sunset ?: fc.sunset).take(5)
+        val uv = liveDaily?.uvIndexMax?.let { String.format(Locale.US, "%.1f", it) } ?: "--"
+        val aq = fc.airQuality
+        val aqiText = if (aq != null) "${aq.aqiLabel()} · ${aq.category()}" else "--"
+        val pmText = aq?.pm25Label() ?: "--"
 
         val cards = listOf(
             "FEELS LIKE" to "${hr.feelsLike.roundToInt()}$u",
@@ -365,10 +479,12 @@ class MainActivity : AppCompatActivity() {
             "HUMIDITY" to "${hr.humidity}%",
             "WIND" to "${hr.windKmh.roundToInt()} km/h",
             "RAIN CHANCE" to "${hr.precipProb}%",
-            "SUN · UV" to "$sr–$ss · UV $uv"
+            "SUN · UV" to "$sr–$ss · UV $uv",
+            "AIR QUALITY" to aqiText,
+            "PM2.5" to pmText
         )
 
-        for (rowIdx in 0 until 3) {
+        for (rowIdx in 0 until 4) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 layoutParams = LinearLayout.LayoutParams(
@@ -386,21 +502,10 @@ class MainActivity : AppCompatActivity() {
                         if (colIdx == 0) marginEnd = (8 * density).roundToInt()
                     }
                 }
-                val tvLbl = TextView(this).apply {
-                    text = label
-                    textSize = 10f
-                    typeface = Typeface.MONOSPACE
-                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
-                }
-                val tvVal = TextView(this).apply {
-                    text = value
-                    textSize = 14f
-                    typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
+                cell.addView(pixelLabel(label, 10f, R.color.text_secondary, mono = true))
+                cell.addView(pixelLabel(value, 14f, R.color.text_primary, bold = true, mono = true).apply {
                     setPadding(0, (3 * density).roundToInt(), 0, 0)
-                }
-                cell.addView(tvLbl)
-                cell.addView(tvVal)
+                })
                 row.addView(cell)
             }
             statsGrid.addView(row)
@@ -409,14 +514,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderHourlyAndDailyStats(fc: WeatherForecast) {
         val density = resources.displayMetrics.density
-        val hourly = fc.hourlyInUnit(global.useFahrenheit)
-        val day = PixelWeatherEngine.createDay(hourly, fc.sunrise, fc.sunset, global.useFahrenheit)
+        val live = fc.liveScene(global.useFahrenheit)
+        val hourly = live.hours
+        val day = currentDay ?: PixelWeatherEngine.createDay(hourly, live.sunrise, live.sunset, global.useFahrenheit)
 
-        // 1. Next 24 Hours Horizontal Strip
         hourlyStripContainer.removeAllViews()
-        val startH = floor(fc.currentHour).toInt().coerceIn(0, maxOf(0, hourly.size - 1))
-        for (offset in 0 until minOf(18, hourly.size)) {
-            val hIdx = (startH + offset) % hourly.size
+        val startH = floor(live.hour).toInt().coerceIn(0, maxOf(0, hourly.size - 1))
+        for (offset in 0 until minOf(18, hourly.size - startH)) {
+            val hIdx = startH + offset
             val item = hourly[hIdx]
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -429,45 +534,18 @@ class MainActivity : AppCompatActivity() {
                 ).apply { marginEnd = (7 * density).roundToInt() }
                 setOnClickListener { setScrubbedHour(hIdx.toDouble(), updateView = true) }
             }
-            val tvH = TextView(this).apply {
-                text = if (offset == 0) "NOW" else PixelWeatherEngine.shortHourLabel(hIdx, global.use24h)
-                textSize = 10f
-                typeface = Typeface.MONOSPACE
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
-            }
-            val tvSym = TextView(this).apply {
-                text = weatherEmoji(item.condition, hIdx, day.sunrise, day.sunset)
-                textSize = 15f
+            card.addView(pixelLabel(if (offset == 0) "NOW" else PixelWeatherEngine.shortHourLabel(hIdx, global.use24h), 10f, R.color.text_secondary, mono = true))
+            card.addView(pixelLabel(weatherEmoji(item.condition, hIdx, day.sunrise, day.sunset), 15f, R.color.text_primary).apply {
                 setPadding(0, (3 * density).roundToInt(), 0, (2 * density).roundToInt())
-            }
-            val tvT = TextView(this).apply {
-                text = "${item.temp.roundToInt()}°"
-                textSize = 13f
-                typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
-            }
-            val tvP = TextView(this).apply {
-                text = if (item.precipProb > 0) "${item.precipProb}%" else "—"
-                textSize = 10f
-                typeface = Typeface.MONOSPACE
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.accent_teal))
-            }
-            card.addView(tvH)
-            card.addView(tvSym)
-            card.addView(tvT)
-            card.addView(tvP)
+            })
+            card.addView(pixelLabel("${item.temp.roundToInt()}°", 13f, R.color.text_primary, bold = true, mono = true))
+            card.addView(pixelLabel(if (item.precipProb > 0) "${item.precipProb}%" else "—", 10f, R.color.accent_teal, mono = true))
             hourlyStripContainer.addView(card)
         }
 
-        // 2. 7-Day Forecast List
         dailyForecastContainer.removeAllViews()
         if (fc.daily.isEmpty()) {
-            val empty = TextView(this).apply {
-                text = "Tap ↻ Sync to load 7-day forecast"
-                textSize = 12f
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
-            }
-            dailyForecastContainer.addView(empty)
+            dailyForecastContainer.addView(pixelLabel("Tap ↻ Sync to load 7-day forecast", 12f, R.color.text_secondary))
             return
         }
 
@@ -475,50 +553,27 @@ class MainActivity : AppCompatActivity() {
         val outFmt = SimpleDateFormat("EEE, d MMM", Locale.US)
 
         fc.daily.forEachIndexed { idx, d ->
-            val dayLabel = if (idx == 0) "Today" else try {
-                outFmt.format(inFmt.parse(d.dateIso)!!)
-            } catch (_: Exception) { d.dateIso }
-
+            val dayLabel = if (idx == 0) "Today" else try { outFmt.format(inFmt.parse(d.dateIso)!!) } catch (_: Exception) { d.dateIso }
             val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, (7 * density).roundToInt(), 0, (7 * density).roundToInt())
             }
-            val tvDay = TextView(this).apply {
-                text = dayLabel
-                textSize = 13f
-                typeface = Typeface.create(Typeface.MONOSPACE, if (idx == 0) Typeface.BOLD else Typeface.NORMAL)
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
+            row.addView(pixelLabel(dayLabel, 13f, R.color.text_primary, bold = idx == 0, mono = true).apply {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.3f)
-            }
-            val tvCond = TextView(this).apply {
-                text = "${weatherEmoji(d.condition, 12, 6.0, 18.0)} ${d.condition.key.replace('-', ' ')}"
-                textSize = 12f
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
+            })
+            row.addView(pixelLabel("${weatherEmoji(d.condition, 12, 6.0, 18.0)} ${d.condition.key.replace('-', ' ')}", 12f, R.color.text_secondary).apply {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.2f)
-            }
-            val tvRain = TextView(this).apply {
-                text = if (d.precipProbMax > 0) "💧${d.precipProbMax}%" else ""
-                textSize = 11f
-                typeface = Typeface.MONOSPACE
+            })
+            row.addView(pixelLabel(if (d.precipProbMax > 0) "💧${d.precipProbMax}%" else "", 11f, R.color.accent_teal, mono = true).apply {
                 gravity = Gravity.END
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.accent_teal))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.7f)
-            }
+            })
             val lo = fc.tempInUnit(d.minTempC, global.useFahrenheit).roundToInt()
             val hi = fc.tempInUnit(d.maxTempC, global.useFahrenheit).roundToInt()
-            val tvRange = TextView(this).apply {
-                text = "$lo° / $hi°"
-                textSize = 13f
-                typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            row.addView(pixelLabel("$lo° / $hi°", 13f, R.color.accent_gold, bold = true, mono = true).apply {
                 gravity = Gravity.END
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.accent_gold))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.9f)
-            }
-            row.addView(tvDay)
-            row.addView(tvCond)
-            row.addView(tvRain)
-            row.addView(tvRange)
+            })
             dailyForecastContainer.addView(row)
         }
     }
@@ -537,12 +592,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun renderStudioPreview() {
+    private fun renderStudioPreviewAsync() {
         val fc = currentForecast ?: return
         val (wDp, hDp) = when (previewSizePreset) {
-            0 -> 165 to 165   // 2x2 Compact
-            2 -> 320 to 250   // 4x3 Clean Minimal
-            else -> 320 to 160 // 4x2 Classic
+            0 -> 165 to 165
+            2 -> 320 to 250
+            else -> 320 to 160
         }
         val cfg = WidgetConfig(
             appWidgetId = -1,
@@ -550,19 +605,29 @@ class MainActivity : AppCompatActivity() {
             useFahrenheit = global.useFahrenheit,
             use24h = global.use24h,
             showGround = global.showGround,
+            paletteTheme = global.paletteTheme,
+            animatedWidget = true,
+            showBarStrip = false,
             showHourlyStrip = false,
-            showHiLoWind = false,
-            showTimeBadge = false
+            showCityCondition = global.showCityCondition,
+            showTemperature = global.showTemperature,
+            showFeelsLike = global.showFeelsLike,
+            showHiLo = global.showHiLo,
+            showWind = global.showWind,
+            showHumidity = global.showHumidity,
+            showRainChance = global.showRainChance,
+            showAqi = global.showAqi,
+            showLocalTime = global.showLocalTime
         )
-        val bmp = PixelWeatherRenderer.renderWidgetBitmap(
-            forecast = fc,
-            config = cfg,
-            widthDp = wDp,
-            heightDp = hDp,
-            density = resources.displayMetrics.density.coerceIn(1.5f, 3f),
-            hourOverride = scrubbedHour
-        )
-        ivWidgetPreview.setImageBitmap(bmp)
+        val density = resources.displayMetrics.density.coerceIn(1.5f, 2.5f)
+        val hr = scrubbedHour
+        studioPreviewJob?.cancel()
+        studioPreviewJob = scope.launch {
+            val bmp = withContext(Dispatchers.Default) {
+                PixelWeatherRenderer.renderWidgetBitmap(fc, cfg, wDp, hDp, density, hourOverride = hr)
+            }
+            if (!isDestroyed) ivWidgetPreview.setImageBitmap(bmp)
+        }
     }
 
     private fun requestPinHomeScreenWidget() {
@@ -572,11 +637,7 @@ class MainActivity : AppCompatActivity() {
             mgr.requestPinAppWidget(provider, null, null)
             Toast.makeText(this, "Confirm on your home screen to place Pixel Weather!", Toast.LENGTH_SHORT).show()
         } else {
-            Toast.makeText(
-                this,
-                "Long-press your home screen → Widgets → Pixel Weather to place a widget.",
-                Toast.LENGTH_LONG
-            ).show()
+            Toast.makeText(this, "Long-press your home screen → Widgets → Pixel Weather.", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -587,12 +648,9 @@ class MainActivity : AppCompatActivity() {
         val density = resources.displayMetrics.density
 
         if (ids.isEmpty()) {
-            val empty = TextView(this).apply {
-                text = "No home-screen widgets placed yet. Tap 'Pin Widget to Home Screen' above or add Pixel Weather from your launcher's Widgets drawer."
-                textSize = 12f
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
-            }
-            activeWidgetsContainer.addView(empty)
+            activeWidgetsContainer.addView(
+                pixelLabel("No home-screen widgets placed yet. Tap Pin Widget or add Pixel Weather from Widgets.", 12f, R.color.text_secondary)
+            )
             return
         }
 
@@ -600,32 +658,23 @@ class MainActivity : AppCompatActivity() {
             val cfg = store.getWidgetConfig(id)
             val city = store.getCity(cfg.cityId)
             val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, (8 * density).roundToInt(), 0, (8 * density).roundToInt())
             }
-            val info = TextView(this).apply {
-                val unit = if (cfg.useFahrenheit) "°F" else "°C"
-                val ref = if (cfg.refreshMinutes > 0) "${cfg.refreshMinutes}m" else "Manual"
-                text = "${city.displayLabel}  ·  $unit  ·  $ref  (#$id)"
-                textSize = 13f
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
+            val unit = if (cfg.useFahrenheit) "°F" else "°C"
+            val mode = if (cfg.animatedWidget) "Anim" else "Static"
+            val ref = if (cfg.refreshMinutes > 0) "${cfg.refreshMinutes}m" else "Manual"
+            row.addView(pixelLabel("${city.displayLabel} · $unit · $mode · $ref", 12.5f, R.color.text_primary, mono = true).apply {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            val btnEdit = TextView(this).apply {
-                text = "Configure"
-                textSize = 12f
+            })
+            row.addView(pixelLabel("Edit", 12f, R.color.accent_gold).apply {
                 setPadding((12 * density).roundToInt(), (6 * density).roundToInt(), (12 * density).roundToInt(), (6 * density).roundToInt())
                 setBackgroundResource(R.drawable.bg_chip)
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.accent_gold))
                 setOnClickListener {
-                    val i = Intent(this@MainActivity, WidgetConfigActivity::class.java)
-                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-                    startActivity(i)
+                    startActivity(Intent(this@MainActivity, WidgetConfigActivity::class.java)
+                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
                 }
-            }
-            row.addView(info)
-            row.addView(btnEdit)
+            })
             activeWidgetsContainer.addView(row)
         }
     }
@@ -634,25 +683,21 @@ class MainActivity : AppCompatActivity() {
         val view = layoutInflater.inflate(R.layout.dialog_add_city, null)
         val etQuery = view.findViewById<EditText>(R.id.et_city_query)
         val btnSearch = view.findViewById<TextView>(R.id.btn_search_city)
-        val tvStatus = view.findViewById<TextView>(R.id.tv_search_status)
+        val tvSearchStatus = view.findViewById<TextView>(R.id.tv_search_status)
         val lvResults = view.findViewById<ListView>(R.id.lv_city_results)
 
         var results: List<SavedCity> = emptyList()
-        val dialog = AlertDialog.Builder(this).setView(view).create()
+        val dialog = PixelUi.showPanel(this, view)
 
         fun runSearch() {
             val q = etQuery.text.toString().trim()
-            if (q.length < 2) {
-                tvStatus.text = "Type at least 2 characters"
-                return
-            }
-            tvStatus.text = "Searching Open-Meteo…"
+            if (q.length < 2) { tvSearchStatus.text = "Type at least 2 characters"; return }
+            tvSearchStatus.text = "Searching Open-Meteo…"
             scope.launch {
                 results = repo.searchCities(q)
-                tvStatus.text = if (results.isEmpty()) "No cities found for '$q'" else "Tap a city to add:"
-                lvResults.adapter = ArrayAdapter(
+                tvSearchStatus.text = if (results.isEmpty()) "No cities found for '$q'" else "Tap a city to add:"
+                lvResults.adapter = PixelUi.cityAdapter(
                     this@MainActivity,
-                    android.R.layout.simple_list_item_1,
                     results.map { c -> if (c.subtitle.isNotBlank()) "${c.name} (${c.subtitle})" else c.name }
                 )
             }
@@ -660,9 +705,7 @@ class MainActivity : AppCompatActivity() {
 
         btnSearch.setOnClickListener { runSearch() }
         etQuery.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                runSearch(); true
-            } else false
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) { runSearch(); true } else false
         }
         lvResults.setOnItemClickListener { _, _, pos, _ ->
             val picked = results.getOrNull(pos) ?: return@setOnItemClickListener
