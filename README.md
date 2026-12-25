@@ -18,7 +18,7 @@ A native Kotlin Android app & resizable live animated home-screen widget faithfu
 ./gradlew assembleDebug testDebugUnitTest
 ```
 
-GitHub Actions runs the same unit tests and debug assemble on every push and pull request, uploads the debug APK, and publishes a GitHub Release when a `v*` tag is pushed.
+GitHub Actions runs the same unit tests and debug assemble on every push and pull request, and uploads the debug APK as a workflow artifact. Pushing or merging to `main` automatically builds the APK and creates or updates the latest GitHub Release (`v<versionName>`) with `PixelWeather-v<versionName>.apk` attached. Pull requests do not publish a release.
 
 ## Credits
 Original Pixel Weather web component and 4-ink dither engine by Aaditya Chowdhury ([chatcn.dev/docs/components/pixel-weather](https://chatcn.dev/docs/components/pixel-weather)). Weather and air-quality data by [Open-Meteo](https://open-meteo.com/). Air-quality forecasts include CAMS ENSEMBLE data.
